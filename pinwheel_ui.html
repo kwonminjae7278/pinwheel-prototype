@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:#e6e7ec;overflow:hidden;font-family:Pr
 .scr .in [data-hot]{pointer-events:auto}
 .pwsel{outline:2px solid #ff8a3d;outline-offset:-2px}
 .xbtn{background:#303038;color:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;font:500 16px/24px Pretendard,sans-serif;letter-spacing:-.4px;cursor:pointer}
-.scr .in [data-dd]{transition:translate .18s ease,box-shadow .18s ease}@media(hover:hover){.scr .in [data-dd]:hover{translate:0 -2px;box-shadow:0 8px 18px rgba(30,20,10,.14)}}
+.scr .in [data-dd]{}
 .scr .in [data-hot]{-webkit-tap-highlight-color:transparent}
 .dz{border:2px dashed #ff8a3d;background:rgba(255,150,78,.07);border-radius:22px;box-sizing:border-box;z-index:800;pointer-events:none;opacity:0;transition:opacity .15s,background .15s;display:flex;align-items:center;justify-content:center}
 .dz.on{opacity:1}.dz.hit{background:rgba(255,150,78,.22);border-style:solid}
@@ -662,6 +662,7 @@ let dragging=null;
 function placeCardsOf(inner){
   return [...inner.querySelectorAll('div')].filter(d=>{if(d.classList.contains('zone')||d.dataset.ghost)return false;const r=rectOf(inner,d);return Math.abs(r[0]-415)<3&&r[2]>=204&&r[2]<=210&&r[3]>=78&&r[3]<=86&&d.querySelector('[data-tx]');});
 }
+function cardRadius(card){const k=[...card.children].find(c=>{const r=parseFloat(getComputedStyle(c).borderRadius);return r>=12&&c.offsetWidth>=card.offsetWidth-2&&c.offsetHeight>=card.offsetHeight-2;});return k?getComputedStyle(k).borderRadius:'22px';}
 function cardInfo(d){const t=[...d.querySelectorAll('[data-tx]')].map(x=>x.dataset.tx);return {kind:t[0],name:t[1],walk:t[2]};}
 function setupPlaceDnd(inner,idx){
   const mode=paneMode(idx);
@@ -672,7 +673,10 @@ function setupPlaceDnd(inner,idx){
     const r=rectOf(inner,card);
     const z=hz(inner,[r[0],r[1],r[2],r[3]],()=>{ // tap: nudge to teach drag
       card.animate([{translate:'0 0'},{translate:'-26px 0'},{translate:'0 0'}],{duration:520,easing:EASE2});toast('왼쪽으로 끌어서 일정에 담아보세요');},{nopress:true});
-    z.style.cursor='grab';z.style.touchAction='none';z.dataset.dd='1';
+    z.style.cursor='grab';z.style.touchAction='none';z.dataset.dd='1';z.style.borderRadius=cardRadius(card);
+    card.style.borderRadius=cardRadius(card);card.style.transition='translate .18s ease,box-shadow .18s ease';
+    z.addEventListener('pointerenter',()=>{if(dragging)return;card.style.translate='0 -2px';card.style.boxShadow='0 8px 18px rgba(30,20,10,.14)';});
+    z.addEventListener('pointerleave',()=>{card.style.translate='';card.style.boxShadow='';});
     z.addEventListener('pointerdown',e=>startPlaceDrag(e,z,card,inner,idx,info));
   });
 }
@@ -683,7 +687,7 @@ function startPlaceDrag(e,z,card,inner,idx,info){
   const move=ev=>{
     const p=PT(inner,ev);
     if(!started){if(Math.hypot(p[0]-p0[0],p[1]-p0[1])<6)return;started=true;z._skip=true;dragging={kind:'place'};document.body.classList.add('dragging');
-      proxy=card.cloneNode(true);proxy.dataset.ghost='1';proxy.style.cssText+=';left:0;top:0;z-index:700;pointer-events:none;transition:none;';proxy.style.left=r0[0]+'px';proxy.style.top=r0[1]+'px';
+      proxy=card.cloneNode(true);proxy.dataset.ghost='1';proxy.style.cssText+=';left:0;top:0;z-index:700;pointer-events:none;transition:none;border-radius:'+cardRadius(card)+';translate:none;';proxy.style.left=r0[0]+'px';proxy.style.top=r0[1]+'px';
       inner.appendChild(proxy);card.style.opacity='.35';off=[p0[0]-r0[0],p0[1]-r0[1]];
       proxy.animate([{scale:1,boxShadow:'0 0 0 rgba(0,0,0,0)'},{scale:1.05,boxShadow:'0 14px 30px rgba(30,20,10,.22)'}],{duration:180,fill:'forwards',easing:EASE2});
       if(tlEl)tlEl.classList.add('dropping');
@@ -790,10 +794,11 @@ function renderPlan(inner,idx){
     const h=blockFrom(34,[84,143,249,674],2);h.className='plhint';h.dataset.ghost='1';h.style.left='0';h.style.top='0';root.appendChild(h);
   }
   root.querySelector('.plhint').style.display=has?'none':'';
-  ST.plan.forEach((p,i)=>{const c=makePlanCard(p);c.style.left=(TL.x-TL.paneX-42)+'px';c.style.top=(8+i*140)+'px';c.classList.add('plc');root.appendChild(c);if(p._new){p._new=false;c.animate([{opacity:0,translate:'40px 0',scale:.9},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:SPRING});}});
+  ST.plan.forEach((p,i)=>{const c=makePlanCard(p);c.style.left='6px';c.style.top=(8+i*162)+'px';c.classList.add('plc');root.appendChild(c);if(p._new){p._new=false;c.animate([{opacity:0,translate:'40px 0',scale:.9},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:SPRING});}});
 }
 function makePlanCard(p){
   const c=blockFrom(36,[96,150,238,128],4);c.dataset.ghost='1';
+  const bgw=document.createElement('div');bgw.style.cssText='position:absolute;left:0;top:0;width:238px;height:150px;background:#fff;border-radius:22px;box-shadow:0 1px 3px rgba(30,20,10,.06),0 4px 14px rgba(30,20,10,.06);pointer-events:none;';c.insertBefore(bgw,c.firstChild);c.style.borderRadius='22px';
   const names=[...c.querySelectorAll('[data-tx]')];
   const nameEl=names.find(t=>t.dataset.tx==='록펠러 센터');if(nameEl)setText(nameEl,p.name);
   const kind=names.find(t=>t.dataset.tx==='전망대 / 복합 명소');if(kind)setText(kind,(PLACE_DEF[p.name]||{k:''}).k||'장소');
@@ -801,7 +806,7 @@ function makePlanCard(p){
   const im=[...c.querySelectorAll('div')].find(d=>parseFloat(d.style.width)===60&&parseFloat(d.style.height)===60);const hs=placeImg(p.name);if(im&&hs)im.style.backgroundImage='url('+imgUrl(hs)+')';
   return c;
 }
-function planHover(inner,over){if(!tlEl)return;tlEl.style.outline=over?'2px dashed #FF964E':'';tlEl.style.outlineOffset='-6px';tlEl.style.borderRadius=over?'24px':'';}
+function planHover(inner,over){if(!tlEl)return;const clip=tlEl.parentNode;let o=clip.querySelector('.plhov');if(!o){o=document.createElement('div');o.className='plhov';o.dataset.ghost='1';o.style.cssText='position:absolute;left:0;top:0;width:249px;height:674px;box-sizing:border-box;border:2px dashed #FF964E;border-radius:24px;background:rgba(255,150,78,.06);pointer-events:none;z-index:80;opacity:0;transition:opacity .18s;';clip.appendChild(o);}o.style.opacity=over?'1':'0';}
 function dropPlan(inner,idx,info){
   planHover(inner,false);
   if(ST.plan.find(p=>p.name===info.name)){toast('이미 담은 장소예요');return;}
