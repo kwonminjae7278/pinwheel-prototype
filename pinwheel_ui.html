@@ -1151,9 +1151,14 @@ FLOW[17]=FLOW[18]=(inner,idx)=>{
     if(icon)icon.style.left=x0+'px';labelEl.style.left=(x0+(icon?26:0))+'px';};
   const setOn=(on)=>{if(par){par.style.transition='opacity .25s';par.style.opacity=on?'1':'.45';}
     if(labelEl){setText(labelEl,on?'이 위치로 핀 보내기':'지도에서 만날 위치를 탭하세요');center();}};
+  if(idx===18){recvLabels(inner);if(par){par.style.opacity='1';}if(labelEl){setText(labelEl,'핀 받기');center();}
+    hz(inner,[366,760,300,54],()=>go(19,{kind:'fwd'}));hooks.onPin=null;return;}
   setOn(!!ST.pinWorld);
   hooks.onPin=()=>{setOn(true);};
 };
+/* receiver side of 4-1-03 (18/19/20): header title and bottom button say "핀 받기" */
+function recvLabels(inner){txAll(inner,'핀 보내기').forEach(e=>{const r=rectOf(inner,e);if(r[1]<150){const w0=e.offsetWidth;setText(e,'핀 받기');e.style.width='max-content';e.style.whiteSpace='nowrap';e.style.left=((parseFloat(getComputedStyle(e).left)||0)+(w0-e.offsetWidth)/2)+'px';}
+  else if(r[1]>700){const par=e.parentNode;setText(e,'핀 받기');e.style.width='max-content';e.style.whiteSpace='nowrap';const icon=par&&[...par.children].find(k=>k!==e&&Math.abs(parseFloat(k.style.width)-18.25)<1);const tw=e.offsetWidth,w=par.offsetWidth,x0=Math.max(8,(w-(icon?26:0)-tw)/2);if(icon)icon.style.left=x0+'px';e.style.left=(x0+(icon?26:0))+'px';}});}
 const centerDlg=(inner)=>{
   const cards=[...inner.querySelectorAll('div')].filter(d=>{if(d.dataset.ghost||d.classList.contains('zone'))return false;const r=rectOf(inner,d);if(!(r[2]>=300&&r[2]<=480&&r[3]>=170&&r[3]<=340))return false;const cs=getComputedStyle(d);return /rgb\(255, 255, 255\)/.test(cs.backgroundColor)&&parseFloat(cs.borderRadius)>=16;});
   if(!cards.length)return;const card=cards.sort((a,b)=>rectOf(inner,a)[2]*rectOf(inner,a)[3]-rectOf(inner,b)[2]*rectOf(inner,b)[3])[0];
@@ -1169,15 +1174,17 @@ const dlg=(inner,idx)=>{
   const who=ST.pinTarget||'민재',from=ST.incomingFrom||'지수';
   centerDlg(inner);
   [...inner.querySelectorAll('[data-tx]')].forEach(e=>{let t=e.dataset.tx,n=t;
-    {const rq=rectOf(inner,e);if(rq[1]<215&&rq[1]>150&&['승우','민재','다영','지수','나'].includes(t)&&rq[0]>100)n=(rq[0]<560)?((idx===21||idx===22)?who:from):'나';}
+    {const rq=rectOf(inner,e);if(rq[1]<215&&rq[1]>150&&['승우','민재','다영','지수','나'].includes(t)&&rq[0]>100)n=(idx===21||idx===22)?((rq[0]<560)?who:'나'):((rq[0]<560)?'나':from);}
     if(idx===21||idx===22){n=n.replace(/^[^님\s]+님께/,who+'님께').replace(/민재님께/,who+'님께').replace(/^[^님\s]+님이 수락/,who+'님이 수락');}
     if(idx===19)n=n.replace(/^[^님\s]+님의 핀을/,from+'님의 핀을').replace(/지수님 위치/,from+'님 위치');
     if(idx===20)n=n.replace(/^[^님\s]+님의 핀을/,from+'님의 핀을').replace(/[^님\s]+님과 만나요/,from+'님과 만나요');
+    if(idx===19&&t==='보내기')n='수락하기';
     if(n!==t)setText(e,n);});
+  if(idx===19||idx===20)recvLabels(inner);
 };
 FLOW[19]=FLOW[21]=(inner,idx)=>{dlg(inner,idx);
   hzB(inner,'취소',()=>back());
-  hzB(inner,'보내기',()=>{if(idx===21){ST.pinsSent[ST.pinTarget||'민재']=1;go(22,{kind:'fwd'});}else{go(20,{kind:'fwd'});}});};
+  hzB(inner,idx===19?'수락하기':'보내기',()=>{if(idx===21){ST.pinsSent[ST.pinTarget||'민재']=1;go(22,{kind:'fwd'});}else{go(20,{kind:'fwd'});}});};
 FLOW[20]=FLOW[22]=(inner,idx)=>{dlg(inner,idx);hzB(inner,'확인',()=>{if(idx===22){ST.phase='riding';const who=ST.pinTarget||'민재';setTimeout(()=>{if(!ST.pinsSent[who])return;ST.pinsSent[who]=0;ST.accepted=true;toast(who+'님이 핀을 수락했어요 · 곧 만나요');if(curIdx===14||curIdx===15||curIdx===16||curIdx===13)go(44,{kind:'auto'},true);},2800);go((ST.pinTarget||'민재')==='민재'?15:14,{kind:'back'},false);}else{ST.answered=true;ST.incoming=false;go(homeIdx(),{kind:'back'});}});};
 FLOW[25]=FLOW[26]=(inner)=>{
   hzB(inner,'응답하기',()=>{go(18,{kind:'fwd'});});
