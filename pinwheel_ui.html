@@ -378,6 +378,8 @@ function centerChips(inner){
 hooks.afterDeco=function(inner,idx){
   if(!SCR[idx].w||SCR[idx].w<600)return;
   const ch=[...inner.querySelectorAll('[data-tx]')].filter(t=>{const q=rectOf(inner,t);return Math.abs(q[1]-89)<3&&q[0]>60&&q[0]<300&&/^\d+\.\d+$/.test(t.dataset.tx);});
+  /* some screens (4-1-02/03 group call) were designed with 11.28-12.1: show the trip's dates like every other screen */
+  if(ch.length>=4){const dy=DAYS();ch.slice().sort((a,b)=>rectOf(inner,a)[0]-rectOf(inner,b)[0]).forEach((t,i)=>{if(dy[i]&&t.dataset.tx!==dy[i])setText(t,dy[i]);});}
   if(ch.length>=4){chipSty=null;if(ST.dates.s||ST.day)restyleChips(inner);}
   centerChips(inner);
   {const rv=txAll(inner,'리뷰 많은'),lc=txAll(inner,'현지인 추천');rv.forEach(t=>{const ref=lc.slice().sort((a,b)=>Math.abs(rectOf(inner,a)[1]-rectOf(inner,t)[1])-Math.abs(rectOf(inner,b)[1]-rectOf(inner,t)[1]))[0];const sp=t.querySelector('span'),rs=ref&&ref.querySelector('span');if(sp&&rs)sp.style.color=getComputedStyle(rs).color;});}
