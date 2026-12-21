@@ -707,9 +707,17 @@ function startPlaceDrag(e,z,card,inner,idx,info){
     if(tlEl)tlEl.classList.remove('dropping');
     if(over){
       const pr=proxy;let tgt=null;
-      if(mode==='plan0'||mode==='plan')dropPlan(inner,idx,info);else tgt=dropPlace(inner,idx,info,p[1]);
+      if(mode==='plan0'||mode==='plan'){dropPlan(inner,idx,info);
+        /* fly the dragged card onto its new plan card (lifted to the device layer so the pane change can't fade it early) */
+        const nin=cur&&(cur.querySelector('.in')||cur),nc=nin&&[...nin.querySelectorAll('.plc[data-nw]')].pop();
+        if(nc){nc.removeAttribute('data-nw');const dv=$('device'),dr=dv.getBoundingClientRect(),kk=(dr.width/dv.offsetWidth)||1,ir=inner.getBoundingClientRect(),cr=nc.getBoundingClientRect();
+          const x0=parseFloat(pr.style.left)+(ir.left-dr.left)/kk,y0=parseFloat(pr.style.top)+(ir.top-dr.top)/kk,pic=el=>[...el.querySelectorAll('div')].find(d=>{const r=d.getBoundingClientRect();return r.width>=40&&Math.abs(r.width-r.height)<2&&/url\(/.test(d.style.backgroundImage||d.style.background||'');}),pi=pic(pr),ci=pic(nc),prr=pr.getBoundingClientRect(),sc=(prr.width/(pr.offsetWidth||1))||1,dx=pi&&ci?((ci.getBoundingClientRect().left-cr.left)/kk-(pi.getBoundingClientRect().left-prr.left)/(kk*sc)):0,dy=pi&&ci?((ci.getBoundingClientRect().top-cr.top)/kk-(pi.getBoundingClientRect().top-prr.top)/(kk*sc)):0,x1=(cr.left-dr.left)/kk+dx,y1=(cr.top-dr.top)/kk+dy; /* land so the dragged photo sits exactly on the plan card's photo */
+          pr.getAnimations().forEach(a=>{try{a.commitStyles();}catch(e){}a.cancel();});pr.style.left=x0+'px';pr.style.top=y0+'px';dv.appendChild(pr);
+          pr.animate([{left:x0+'px',top:y0+'px',opacity:1,scale:1.05,offset:0,easing:EASE2},{left:x1+'px',top:y1+'px',opacity:1,scale:1,offset:.68,easing:'ease-out'},{left:x1+'px',top:y1+'px',opacity:0,scale:1,offset:1}],{duration:400,fill:'forwards'}).onfinish=()=>pr.remove();tgt='flown';}}
+      else tgt=dropPlace(inner,idx,info,p[1]);
+      if(tgt!=='flown'){
       const fl=tgt?[{left:pr.style.left,top:pr.style.top,opacity:1,scale:1.05},{left:tgt[0]+'px',top:tgt[1]+'px',opacity:0,scale:.82}]:[{opacity:1},{opacity:0,scale:.7}];
-      pr.animate(fl,{duration:tgt?260:160,easing:EASE2,fill:'forwards'}).onfinish=()=>pr.remove();
+      pr.animate(fl,{duration:tgt?260:160,easing:EASE2,fill:'forwards'}).onfinish=()=>pr.remove();}
     }else{ // fly back
       const a=proxy.animate([{left:proxy.style.left,top:proxy.style.top},{left:r0[0]+'px',top:r0[1]+'px'}],{duration:260,easing:EASE2});
       a.onfinish=()=>proxy.remove();setTimeout(()=>{try{proxy.remove();}catch(e){}},300);
@@ -795,7 +803,7 @@ function renderPlan(inner,idx){
     const h=blockFrom(34,[84,143,249,674],2);h.className='plhint';h.dataset.ghost='1';h.style.left='0';h.style.top='0';root.appendChild(h);
   }
   root.querySelector('.plhint').style.display=has?'none':'';
-  ST.plan.forEach((p,i)=>{const c=makePlanCard(p);c.style.left='6px';c.style.top=(8+i*162)+'px';c.classList.add('plc');root.appendChild(c);if(p._new){p._new=false;c.animate([{opacity:0,translate:'40px 0',scale:.9},{opacity:1,translate:'0 0',scale:1}],{duration:380,easing:SPRING});}});
+  ST.plan.forEach((p,i)=>{const c=makePlanCard(p);c.style.left='6px';c.style.top=(8+i*162)+'px';c.classList.add('plc');root.appendChild(c);centerTxt(c);if(p._new){p._new=false;c.dataset.nw='1';c.animate([{opacity:0},{opacity:0,offset:.3},{opacity:1,offset:.66},{opacity:1}],{duration:400});} /* the dragged card flies here and cross-fades into this one */});
 }
 function makePlanCard(p){
   const c=blockFrom(36,[96,150,238,128],4);c.dataset.ghost='1';
@@ -805,10 +813,10 @@ function makePlanCard(p){
   const kind=names.find(t=>t.dataset.tx==='전망대 / 복합 명소');if(kind)setText(kind,(PLACE_DEF[p.name]||{k:''}).k||'장소');
   const dEl=names.find(t=>/min$|^\d+m$/.test(t.dataset.tx));if(dEl)setText(dEl,durTxt(defDur(p.name)));
   const im=[...c.querySelectorAll('div')].find(d=>parseFloat(d.style.width)===60&&parseFloat(d.style.height)===60);const hs=placeImg(p.name);if(im&&hs)im.style.backgroundImage='url('+imgUrl(hs)+')';
-  [...c.querySelectorAll('[data-tx]')].forEach(t=>{if(/min$|^\d+m$|^\d+h/.test(t.dataset.tx)){let e=t;while(e.parentNode!==c&&e.parentNode.offsetWidth<=90)e=e.parentNode;e.style.display='none';}});
+  [...c.querySelectorAll('[data-tx]')].forEach(t=>{if(/min$|^\d+m$|^\d+h/.test(t.dataset.tx)){let e=t;while(e.parentNode!==c&&e.parentNode.querySelectorAll('[data-tx]').length===1)e=e.parentNode;e.style.display='none';}}); /* hide only the duration row (the card is not laid out yet, so widths can't be used) */
   return c;
 }
-function planHover(inner,over){if(!tlEl)return;const clip=tlEl.parentNode;let o=clip.querySelector('.plhov');if(!o){o=document.createElement('div');o.className='plhov';o.dataset.ghost='1';o.style.cssText='position:absolute;left:0;top:0;width:249px;height:674px;box-sizing:border-box;border:2px dashed #FF964E;border-radius:24px;background:rgba(255,150,78,.06);pointer-events:none;z-index:80;opacity:0;transition:opacity .18s;';clip.appendChild(o);}o.style.opacity=over?'1':'0';}
+function planHover(inner,over){if(!tlEl)return;const clip=tlEl.parentNode;let o=clip.querySelector('.plhov');if(!o){o=document.createElement('div');o.className='plhov ovl';o.dataset.ghost='1';o.style.cssText='position:absolute;left:0;top:0;width:249px;height:674px;box-sizing:border-box;border:2px dashed #FF964E;border-radius:24px;background:rgba(255,150,78,.06);pointer-events:none;z-index:80;opacity:0;transition:opacity .18s;';clip.appendChild(o);}o.style.opacity=over?'1':'0';}
 function dropPlan(inner,idx,info){
   planHover(inner,false);
   if(ST.plan.find(p=>p.name===info.name)){toast('이미 담은 장소예요');return;}
@@ -1027,8 +1035,15 @@ FLOW[32]=(inner)=>{friends(inner);
   hzB(inner,'초대하기',()=>{if(!Object.values(ST.friends).some(v=>v)){toast('함께할 친구를 선택해 주세요');return;}ST.invited=true;go(33);});
   hzB(inner,'코드로 초대하기',()=>toast('초대 코드 PW-4827을 복사했어요'));};
 FLOW[33]=(inner)=>{after(1900,()=>go(34,{kind:'auto'},true));};
+/* once a card's duration line is hidden, centre its remaining text (category + name) on the photo, as in the Figma cards */
+function centerTxt(card){if(!card||card.dataset.dc||!card.isConnected)return;const s=(card.getBoundingClientRect().width/card.offsetWidth)||1;
+  const im=[...card.querySelectorAll('div')].find(d=>{const r=d.getBoundingClientRect();return r.width/s>=50&&Math.abs(r.width-r.height)<2&&/url\(/.test(d.style.backgroundImage||d.style.background||'');});if(!im)return;
+  const ir=im.getBoundingClientRect();const txt=[...card.querySelectorAll('[data-tx]')].filter(t=>{if(!t.offsetParent)return false;const r=t.getBoundingClientRect();return r.left>=ir.right-2&&r.top<ir.bottom&&r.bottom>ir.top;});if(!txt.length)return;
+  card.dataset.dc='1';const top=Math.min(...txt.map(t=>t.getBoundingClientRect().top)),bot=Math.max(...txt.map(t=>t.getBoundingClientRect().bottom));
+  const d=((ir.top+ir.bottom)/2-(top+bot)/2)/s;if(Math.abs(d)<1)return;
+  new Set(txt.map(t=>{let e=t;while(e.parentNode!==card)e=e.parentNode;return e;})).forEach(e=>{if(!e.contains(im))e.style.translate='0 '+d.toFixed(1)+'px';});}
 function hideDur(root){[...root.querySelectorAll('[data-tx]')].forEach(t=>{if(!/^\d+\s?(min|m)$|^\d+h( \d+min)?$/.test(t.dataset.tx))return;let e=t;while(e.parentNode&&e.parentNode!==root){const pr=e.parentNode;if(pr.offsetWidth>90||pr.offsetHeight>34||pr.classList.contains('plc'))break;e=pr;}
-  e.style.display='none';const r=t.getBoundingClientRect();});}
+  e.style.display='none';let c=e.parentNode;while(c&&c!==root&&!(c.offsetWidth>=180&&c.offsetHeight>=60))c=c.parentNode;if(c&&c!==root)centerTxt(c);});}
 const planFlow=(inner,idx)=>{hideDur(inner);
   setupPlaceDnd(inner,idx);backChevron(inner,()=>back());
   chipGroup(inner,['단체픽','현지인 추천','리뷰 많은','평점 좋은'],null);
@@ -1349,13 +1364,16 @@ function arrivalGate(inner,idx){
    +'<div class="g-c" style="position:absolute;left:50%;top:336px;translate:-50% 0;height:30px;padding:0 14px;border-radius:15px;background:#fff;border:1px solid #ececf0;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#52525b;white-space:nowrap;transition:background .4s,border-color .4s,color .4s;"><span class="g-d" style="position:relative;width:8px;height:8px;border-radius:50%;background:#FF964E;display:block;"></span><span class="g-x">GPS로 위치 확인 중</span></div>'
    +'<div class="g-b" style="position:absolute;left:70px;top:635px;width:215px;height:40px;border-radius:20px;background:#a9a9ac;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .5s,transform .5s;">모빌리티 호출하기</div>';
   inner.appendChild(ov);
+  /* fade in with the screen change instead of cutting in; the map etc. under it stay hidden while it is up, so nothing shows through the fade */
+  const under=[];const walk=el=>{for(const e of el.children){if(e===ov||e.classList.contains('zone'))continue;const r=rectOf(inner,e);if(r[2]<=0||r[3]<=0)continue;if(r[0]>=340&&r[1]>=125)under.push(e);else if(r[0]<340&&r[0]+r[2]>350&&r[1]+r[3]>125)walk(e);}};walk(inner);under.forEach(e=>{e.style.visibility='hidden';});
+  if(cur)ov.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'});
   const q=c=>ov.querySelector(c);
   const ring=document.createElement('span');ring.style.cssText='position:absolute;inset:0;border-radius:50%;background:#FF964E;';q('.g-d').appendChild(ring);
   const pulse=ring.animate([{scale:1,opacity:.55},{scale:3.2,opacity:0}],{duration:1300,iterations:Infinity,easing:'ease-out'});
   const upd=()=>{const rem=Math.max(0,ST.arriveAt-Date.now());const m=Math.round(rem/9000*600/10)*10;q('.g-x').textContent='GPS로 위치 확인 중 · '+dest+'까지 '+(m>0?m+'m':'도착');};
   upd();const iv=setInterval(()=>{if(!ov.isConnected){clearInterval(iv);return;}upd();},250);
   const arrive=()=>{
-    if(ST.arrived)return;ST.arrived=true;clearInterval(iv);pulse.cancel();
+    if(ST.arrived)return;ST.arrived=true;clearInterval(iv);pulse.cancel();under.forEach(e=>{e.style.visibility='';});
     const d=q('.g-d');d.style.background='#2fbf71';ring.remove();
     q('.g-c').style.background='#eafaf1';q('.g-c').style.borderColor='#bfeccf';q('.g-c').style.color='#1f8a50';q('.g-x').textContent='GPS 확인 완료 · '+dest+' 도착';
     q('.g-t').textContent='여행지에 도착했어요';q('.g-s').textContent='이제 모빌리티를 호출할 수 있어요.';
